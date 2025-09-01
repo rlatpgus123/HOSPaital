@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전라남도 순천시 병원 현황 시각화</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+        <h1 class="text-3xl font-bold text-center mb-6 text-gray-800">전라남도 순천시 병원 현황</h1>
+        <p class="text-center text-gray-600 mb-8">
+            제공된 CSV 데이터를 기반으로 한 병원(의원, 한의원, 치과의원) 현황 시각화 자료입니다.
+        </p>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                <h2 class="text-xl font-semibold mb-4 text-center">의료기관 종류별 비율</h2>
+                <canvas id="pieChart"></canvas>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                <h2 class="text-xl font-semibold mb-4 text-center">의료기관 종류별 개수</h2>
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <div class="mt-12 bg-gray-100 p-6 rounded-lg shadow-inner">
+            <h2 class="text-xl font-semibold mb-4 text-center">SQL 데이터 예시</h2>
+            <p class="text-gray-700 text-sm mb-4">
+                아래는 CSV 데이터를 기반으로 한 SQL 테이블 생성 및 데이터 삽입 예시입니다.
+            </p>
+            <pre class="bg-gray-800 text-white p-4 rounded-lg overflow-x-auto text-sm"><code>-- 테이블 생성
+CREATE TABLE HOSPITALS (
+    id INTEGER PRIMARY KEY,
+    category TEXT NOT NULL,
+    name TEXT NOT NULL,
+    address TEXT,
+    phone TEXT
+);
+
+-- 데이터 삽입 예시
+INSERT INTO HOSPITALS (id, category, name, address, phone) VALUES
+(1, '한의원', '담뜰한의원', '전라남도 순천시 왕지로 36, 2층 203호 (왕지동)', '061-762-7577'),
+(2, '치과의원', '이사랑치과의원', '전라남도 순천시 해룡면 장선배기길 272, 부영6차가동 2층 3,4호', '061-725-2804'),
+(3, '의원', '이비인후과의원', '전라남도 순천시 비봉길 103, 2층 (덕월동)', '061-744-2875');</code></pre>
+        </div>
+    </div>
+
+    <script>
+        // CSV 데이터
+        const csvData = `구분,의료기관명,의료기관주소(도로명),의료기관전화번호
+한의원,담뜰한의원,"전라남도 순천시 왕지로 36, 2층 203호 (왕지동)",061-762-7577
+한의원,하얀미한의원,"전라남도 순천시 왕지4길 9-12, 2층 (왕지동)",
+한의원,송인한의원,"전라남도 순천시 중앙로 75, 1층 (저전동)",061-753-2735
+한의원,홍대영한의원,"전라남도 순천시 중앙로 146-1, 1층 (매곡동)",061-751-1075
+한의원,지리산쌍계한의원,"전라남도 순천시 왕지2길 13-7, 2층 (왕지동)",061-721-0012
+한의원,아이누리한의원,"전라남도 순천시 해룡면 매안로 145, 2층 202호",061-723-0275
+한의원,산들한의원,"전라남도 순천시 삼산로 101, 2층 203호 (용당동, 주상복합)",061-753-3701
+한의원,웃장부부한의원,"전라남도 순천시 중앙로 212, 1층 (장천동)",061-744-2875
+치과의원,이사랑치과의원,"전라남도 순천시 해룡면 장선배기길 272, 부영6차가동 2층 3,4호",061-725-2804
+치과의원,프롬치과의원,"전라남도 순천시 왕궁길 47, 2층 (조례동)",061-725-2775
+치과의원,순천수치과의원,"전라남도 순천시 중앙로 353, 2층 (가곡동)",061-752-6511
+치과의원,박석환치과의원,"전라남도 순천시 해룡면 장선배기길 284, 청솔@상가동 201호",061-725-2882
+치과의원,라임치과의원,"전라남도 순천시 이수로 321, 4층 (조례동)",061-721-2804
+치과의원,스마일치과의원,"전라남도 순천시 해룡면 기적의도서관길 90, 2층 212호 (부영3차아파트)",061-724-2828
+치과의원,누가치과의원,"전라남도 순천시 중앙로 74 (장천동)",061-744-9972
+치과의원,이안치과의원,"전라남도 순천시 충효로 86 (조례동)",061-724-2875
+치과의원,굿모닝치과의원,"전라남도 순천시 봉화로 109, 3층 (덕암동)",061-741-2875
+치과의원,화사랑치과의원,"전라남도 순천시 백강로 421, 2층 201호 (오천동)",061-745-2875
+치과의원,우리치과의원,"전라남도 순천시 우명길 28 (연향동)",061-725-2875
+치과의원,조례탑치과의원,"전라남도 순천시 조례못등길 11, 2층 (조례동)",061-723-2875
+치과의원,바른치과의원,"전라남도 순천시 연향번영길 103, 2층 (연향동)",061-723-2878
+치과의원,정평치과의원,"전라남도 순천시 장명로 27-1, 3층 (장천동)",061-744-2875
+치과의원,김순식치과의원,"전라남도 순천시 상삼4길 24, 2층 (연향동)",061-723-2801
+치과의원,연세치과의원,"전라남도 순천시 해룡면 신성1길 108, 덕원빌딩 2층",061-722-2875
+의원,이비인후과의원,"전라남도 순천시 비봉길 103, 2층 (덕월동)",061-744-2875
+의원,외과의원,"전라남도 순천시 구암길 2 (연향동)",061-744-2875
+`;
+
+        const parseCSV = (csv) => {
+            const lines = csv.split('\n').filter(line => line.trim() !== '');
+            const headers = lines[0].split(',').map(header => header.trim());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const currentline = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                const obj = {};
+                for (let j = 0; j < headers.length; j++) {
+                    obj[headers[j]] = currentline[j].replace(/"/g, '').trim();
+                }
+                data.push(obj);
+            }
+            return data;
+        };
+
+        const parsedData = parseCSV(csvData);
+        
+        // 데이터 집계
+        const counts = parsedData.reduce((acc, row) => {
+            const type = row['구분'];
+            acc[type] = (acc[type] || 0) + 1;
+            return acc;
+        }, {});
+
+        const labels = Object.keys(counts);
+        const data = Object.values(counts);
+
+        // 색상 팔레트
+        const colors = [
+            '#FCA5A5', // 빨간색
+            '#FDBA74', // 주황색
+            '#FCD34D', // 노란색
+            '#A7F3D0', // 초록색
+            '#6EE7B7', // 청록색
+            '#93C5FD', // 파란색
+            '#C4B5FD', // 보라색
+            '#F0ABFC'  // 분홍색
+        ];
+
+        // 파이 차트 그리기
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '의료기관 비율',
+                    data: data,
+                    backgroundColor: colors.slice(0, labels.length),
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw;
+                                const total = context.chart.data.datasets[0].data.reduce((sum, val) => sum + val, 0);
+                                const percentage = ((value / total) * 100).toFixed(2);
+                                return `${label}: ${value}개 (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 막대 차트 그리기
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '의료기관 개수',
+                    data: data,
+                    backgroundColor: colors.slice(0, labels.length),
+                    borderColor: '#1f2937',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '개수'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
